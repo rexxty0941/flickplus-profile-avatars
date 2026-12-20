@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Browse original, CC0 profile avatars for Flick+.">
+  <title>Flick+ Profile Avatar Gallery</title>
+  <style>
+    :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; background:#101116; color:#f5f4f7; }
+    * { box-sizing:border-box; }
+    body { margin:0; }
+    header { padding:40px max(24px,calc((100vw - 1200px)/2)) 24px; background:linear-gradient(125deg,#282037,#151820 65%,#203039); }
+    h1 { margin:0 0 8px; font-size:clamp(28px,5vw,46px); letter-spacing:-.04em; }
+    header p { margin:0; color:#c3bfce; }
+    main { max-width:1200px; margin:auto; padding:24px; }
+    .tools { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin-bottom:22px; }
+    input,select { min-height:42px; border:1px solid #3c3d49; border-radius:10px; background:#1b1c24; color:#fff; padding:0 13px; font:inherit; }
+    input { flex:1 1 230px; } select { flex:0 1 280px; }
+    #count { color:#aaa7b5; font-size:14px; }
+    .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(145px,1fr)); gap:16px; }
+    figure { margin:0; overflow:hidden; border:1px solid #30313b; border-radius:14px; background:#191a21; }
+    figure img { display:block; width:100%; aspect-ratio:1; object-fit:cover; background:#272833; }
+    figcaption { padding:10px 11px 12px; }
+    figcaption strong { display:block; font-size:14px; }
+    figcaption span { display:block; margin-top:4px; color:#aaa7b5; font-size:12px; }
+    .error { padding:20px; color:#ffb4a9; }
+    footer { padding:30px 0 12px; color:#aaa7b5; font-size:13px; }
+    a { color:#d5b9ff; }
+    @media (max-width:520px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } }
+  </style>
+</head>
+<body>
+  <header><h1>Flick+ Avatars</h1><p>Original, square profile artwork. Choose a character that feels like you.</p></header>
+  <main>
+    <div class="tools">
+      <input id="search" type="search" placeholder="Search avatars" aria-label="Search avatars">
+      <select id="category" aria-label="Filter by category"><option value="">All categories</option><option value="Animation">Animation</option>
+<option value="Cartoon-style characters">Cartoon-style characters</option>
+<option value="Animals">Animals</option>
+<option value="Fantasy">Fantasy</option>
+<option value="Sci-fi">Sci-fi</option>
+<option value="Gaming-inspired original characters">Gaming-inspired original characters</option>
+<option value="Original illustrated characters">Original illustrated characters</option>
+<option value="Original superhero-inspired characters">Original superhero-inspired characters</option>
+<option value="Abstract avatars">Abstract avatars</option>
+<option value="Minimalist avatars">Minimalist avatars</option>
+<option value="Cinematic portraits">Cinematic portraits</option></select>
+      <span id="count" aria-live="polite">Loading gallery…</span>
+    </div>
+    <section id="gallery" class="grid" aria-label="Avatar gallery"></section>
+    <footer>All illustrations are original and dedicated to the public domain under <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0 1.0</a>. <a href="manifest/avatars.json">JSON manifest</a> · <a href="README.md">Integration and licensing</a>.</footer>
+  </main>
+  <script>
+    const gallery = document.querySelector('#gallery');
+    const search = document.querySelector('#search');
+    const category = document.querySelector('#category');
+    const count = document.querySelector('#count');
+    let avatars = [];
+    function render() {
+      const q = search.value.trim().toLowerCase();
+      const visible = avatars.filter(item =>
+        (!category.value || item.category === category.value) &&
+        (!q || (item.name + ' ' + item.category).toLowerCase().includes(q))
+      );
+      gallery.replaceChildren(...visible.map(item => {
+        const card = document.createElement('figure');
+        const img = document.createElement('img');
+        img.src = item.path;
+        img.alt = item.name;
+        img.loading = 'lazy';
+        img.width = 256;
+        img.height = 256;
+        const caption = document.createElement('figcaption');
+        const title = document.createElement('strong');
+        title.textContent = item.name;
+        const label = document.createElement('span');
+        label.textContent = item.category;
+        caption.append(title, label);
+        card.append(img, caption);
+        return card;
+      }));
+      count.textContent = `${visible.length} of ${avatars.length} avatars`;
+    }
+    search.addEventListener('input', render);
+    category.addEventListener('change', render);
+    fetch('manifest/avatars.json').then(response => {
+      if (!response.ok) throw new Error(`Manifest request failed (${response.status})`);
+      return response.json();
+    }).then(data => {
+      avatars = data.avatars;
+      render();
+    }).catch(error => {
+      count.textContent = 'Gallery could not load';
+      gallery.innerHTML = `<p class="error"></p>`;
+      gallery.querySelector('.error').textContent = error.message;
+    });
+  </script>
+</body>
+</html>
